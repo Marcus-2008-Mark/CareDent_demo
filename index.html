@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CareDent front desk demo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&family=Licorice&display=swap">
+<style>
+:root{--navy:#053b6d;--mint:#a7e0d6;--tint:#eefaf8;--lav:#f6f2f9;--line:#dce8ee;--soft:#4d6275;color-scheme:light}
+*{box-sizing:border-box;margin:0}
+:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);background:#fff}
+html,body{height:100%}
+body{background:#fff;color:var(--navy);font:14px/1.5 Prompt,system-ui,sans-serif}
+.app{height:100%;display:flex;flex-direction:column}
+aside{padding:.6rem 1rem;border-bottom:1px solid var(--line)}
+.logo{display:block;width:11rem;max-width:100%}
+nav{display:flex;gap:.4rem;margin-top:.5rem}
+button,input{font:inherit;color:var(--navy);background:#fff;border:1px solid var(--line);border-radius:.7rem;padding:.5rem .9rem}
+button{cursor:pointer;font-weight:500}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mint)}
+nav button{flex:1}
+button.on,.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.hero{background:var(--lav);padding:.6rem 1rem;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-3rem;top:-4rem;width:11rem;height:11rem;border-radius:50%;background:var(--mint);opacity:.55}
+.hero>*{position:relative;z-index:1}
+.hero em{font:normal 1.8rem/1 Licorice,cursive}
+.hero h1{font-size:1.05rem;font-weight:600}
+.hero p{color:var(--soft);font-size:.8rem}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+.view[hidden]{display:none}
+h2{font-size:1rem;font-weight:600}
+.bar{display:flex;justify-content:space-between;padding:.6rem 1rem;border-bottom:1px solid var(--line)}
+.online{color:#0b7a45;font-size:.8rem}
+#log{flex:1;min-height:0;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:.6rem}
+.m{max-width:84%;align-self:flex-start;background:var(--tint);border-radius:.3rem 1rem 1rem 1rem;padding:.6rem .85rem;white-space:pre-line;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:var(--navy);color:#fff;border-radius:1rem .3rem 1rem 1rem}
+.m small{display:block;text-align:right;font-size:.65rem;opacity:.75}
+.urgent{border:2px solid #b3261e;background:#fff}
+#quick{display:flex;flex-wrap:wrap;gap:.4rem;padding:0 1rem .5rem}
+#quick button{border-color:var(--navy);border-radius:2rem;padding:.35rem .8rem}
+form{display:flex;gap:.5rem;padding:0 1rem .8rem}
+input{flex:1;min-width:0}
+#dash{overflow-y:auto;padding:1rem;gap:.8rem;background:#f8fbfd}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:1rem;padding:.8rem;box-shadow:0 4px 14px #053b6d0d}
+.stats b{display:block;font-size:1.7rem;line-height:1.2}
+.stats span{font-size:.75rem;color:var(--soft)}
+.stats i{display:block;width:2rem;height:.35rem;border-radius:1rem;background:var(--mint)}
+.row{display:flex;align-items:center;gap:.6rem;padding:.55rem 0;border-top:1px solid var(--line)}
+.row div{flex:1;min-width:0}
+.row small{display:block;color:var(--soft)}
+.row .av{flex:none;width:2.3rem;height:2.3rem;border-radius:50%;background:var(--mint);display:grid;place-items:center;font-weight:600}
+.row button{padding:.3rem .6rem;font-size:.75rem}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:.5rem}
+.actions button{background:var(--tint);font-size:.8rem}
+.note{font-size:.7rem;color:var(--soft)}
+@media (min-width:900px){
+.app{display:grid;grid-template-columns:15rem 1fr 1fr;grid-template-rows:auto minmax(0,1fr)}
+aside{grid-row:1/3;border:0;border-right:1px solid var(--line);padding:1.5rem 1rem}
+nav{flex-direction:column;margin-top:2rem}
+nav button{flex:none;text-align:left}
+.hero{grid-column:2/4;padding:1.4rem 1.5rem}
+.hero h1{font-size:1.6rem}
+.view[hidden]{display:flex}
+#chat{border-right:1px solid var(--line)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+<img class="logo" alt="CareDent Dental Clinic, Dentistry with Heart" src="logo.png">
+<nav><button id="tp" class="on">Patient chat</button><button id="ts">Clinic dashboard</button></nav>
+</aside>
+<div class="hero">
+<em>Welcome to CareDent</em>
+<h1>It’s all about you. Book a visit in under a minute.</h1>
+<p>Orthodontics and same-day implants in Lekki Phase 1</p>
+</div>
+<section class="view" id="chat">
+<div class="bar"><h2>Patient assistant</h2><span class="online">● Online</span></div>
+<div id="log" aria-live="polite"></div>
+<div id="quick"></div>
+<form id="f"><input id="t" aria-label="Message" placeholder="Type your message" autocomplete="off"><button class="primary">Send</button></form>
+</section>
+<section class="view" id="dash" hidden></section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const holiday={"12-30":["9:00 am","11:00 am","1:00 pm","3:00 pm"],"12-31":["9:00 am","10:00 am","11:00 am"]};
+const usual=["9:00 am","11:00 am","1:00 pm","3:00 pm"];
+const days=[],times={};
+for(let i=1;days.length<3;i++){const d=new Date();d.setDate(d.getDate()+i);const k=`${d.getMonth()+1}-${d.getDate()}`;if(d.getDay()&&k!=="1-1"){const n=d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});days.push(n);times[n]=holiday[k]||usual}}
+let step="",pick={},alerts=[],mine=null;
+let bookings=[{name:"Ada Musa",day:days[0],time:times[days[0]][1]},{name:"Kingsley Eze",day:days[1],time:times[days[1]][0]}];
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+function say(text,cls=""){const e=el("div","m "+cls,text);e.append(el("small","",new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})));$("log").append(e);$("log").scrollTop=1e9}
+function options(list){$("quick").replaceChildren(...list.map(x=>{const b=el("button","",x);b.type="button";b.onclick=()=>send(x);return b}))}
+function menu(){step="";options(["Book a visit","Holiday hours","Services","HMO","Location","Talk to staff"])}
+function handoff(reason){alerts.push(reason);say("I’ve passed this to our team. A person will follow up.");menu()}
+function askDay(){step="day";say("Which day suits you?");options(days)}
+function free(day){return times[day].filter(s=>!bookings.some(b=>b.day===day&&b.time===s))}
+function answer(text){say(text);menu()}
+function reply(text){
+const q=text.toLowerCase();
+if(step==="safety"&&/^no\b(, none of these)?$/.test(q))return askDay();
+if(/swell|bleed|fever|accident|knock|broke|severe|unbearable|breath|swallow|^yes, i do/.test(q)){alerts.push("Urgent: "+text);say("This may need urgent care. Please call us now on +234 702 500 7914 or go to the nearest hospital. If you have trouble breathing or swallowing, get emergency help immediately.","urgent");return menu()}
+if(step==="safety")return handoff("Unclear symptom answer: "+text);
+if(step==="day"&&days.some(d=>d.toLowerCase()===q)){pick={day:days.find(d=>d.toLowerCase()===q)};if(!free(pick.day).length){say("That day is full.");return askDay()}step="time";say("These times are free:");return options(free(pick.day))}
+if(step==="time"&&free(pick.day).includes(q)){pick.time=q;step="name";say("What name should I book it under? Use a made-up one for this preview.");return options([])}
+if(step==="name"){mine={...pick,name:text};bookings.push(mine);return answer(`You’re all set! 🎉\n${text}, ${pick.day} at ${pick.time}.`)}
+if(/staff|human|person/.test(q))return handoff("Asked for staff: "+text);
+if(/cancel|reschedule|change/.test(q)){if(!mine)return answer("I can’t find a booking made in this chat.");bookings=bookings.filter(b=>b!==mine);say(`Cancelled: ${mine.day}, ${mine.time}.`);mine=null;return /cancel/.test(q)?menu():askDay()}
+if(/pain|ache|hurt/.test(q)){step="safety";say("Sorry you’re in pain. Do you have swelling, fever, heavy bleeding, or trouble breathing or swallowing?");return options(["No, none of these","Yes, I do"])}
+if(/hmo|insurance/.test(q))return answer("HMOs shown on our website include AXA Mansard, Leadway, Bastion, Health Partners, Aetna, Cigna, MetLife and Bupa. Please confirm your plan with our team before your visit.");
+if(/where|location|address/.test(q))return answer("The Quad, 20 Layi Yusuf Crescent, off Admiralty Way, Lekki Phase 1, Lagos.");
+if(/hour|open|holiday|closed/.test(q))return answer("Holiday hours:\n28–30 Dec: 9 am to 4 pm\n31 Dec: 9 am to 12 pm\n1 Jan: closed\nFrom 2 Jan: normal hours");
+if(/service|brace|aligner|implant|whiten|virtual/.test(q))return answer("We offer braces and aligners, same-day dental implants, teeth whitening and virtual consultations.");
+if(/book|appointment|visit|come/.test(q))return askDay();
+if(/^(hi|hello|hey|good)/.test(q))return answer("Hello! How can I help?");
+if(step==="day"||step==="time"){say("Please choose one of the buttons.");return options(step==="day"?days:free(pick.day))}
+handoff("Question not answered: "+text)}
+function send(text){say(text,"me");options([]);reply(text);draw();$("log").scrollTop=1e9}
+function remind(b){b.sent=true;draw()}
+function draw(){
+const stats=el("div","stats");
+[[bookings.length,"Bookings"],[alerts.length,"Need a person"],[bookings.filter(b=>b.sent).length,"Reminders previewed"]].forEach(([n,l])=>{const c=el("div","card");c.append(el("i"),el("b","",n),el("span","",l));stats.append(c)});
+const list=el("div","card");list.append(el("h2","","Upcoming appointments"));
+bookings.forEach(b=>{const r=el("div","row"),info=el("div","",b.name),btn=el("button","",b.sent?"Previewed":"Remind");info.append(el("small","",`${b.day}, ${b.time}`));if(b.sent)info.append(el("small","",`“Hello ${b.name.split(" ")[0]}, see you at CareDent on ${b.day} at ${b.time}.”`));btn.disabled=!!b.sent;btn.onclick=()=>remind(b);r.append(el("span","av",b.name.split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()),info,btn);list.append(r)});
+const need=el("div","card");need.append(el("h2","","Needs a person"));
+(alerts.length?alerts:["Nothing waiting."]).forEach(a=>need.append(el("div","row",a)));
+const quick=el("div","card");quick.append(el("h2","","Quick actions"));
+const a=el("div","actions");
+[["Book appointment",()=>{tab(false);send("Book a visit")}],["Preview next reminder",()=>{const b=bookings.find(x=>!x.sent);if(b)remind(b)}],["Open patient chat",()=>tab(false)]].forEach(([l,fn])=>{const b=el("button","",l);b.onclick=fn;a.append(b)});
+quick.append(a);
+$("dash").replaceChildren(stats,list,need,quick,el("p","note","Preview with sample patients. No messages are sent. Powered by MarkOS."))}
+function tab(s){$("chat").hidden=s;$("dash").hidden=!s;$("tp").className=s?"":"on";$("ts").className=s?"on":""}
+$("tp").onclick=()=>tab(false);
+$("ts").onclick=()=>tab(true);
+$("f").onsubmit=e=>{e.preventDefault();const v=$("t").value.trim();$("t").value="";if(v)send(v)};
+say("Hello, welcome to CareDent. How can I help you today?\nThis is a preview, so please don’t share real patient details.");menu();draw();
+</script>
+</body>
+</html>
